@@ -1,4 +1,5 @@
 import {
+  isBodyStyleScopeMessage,
   mapW3cCssToWcag,
   mapW3cHtmlToWcag,
 } from "../../mappers/wcag-mapper.js";
@@ -13,7 +14,7 @@ import {
   W3CMessage,
   W3CResponse,
 } from "./types.js";
-import { Finding } from "../types.js";
+import { Finding, SeverityTypes } from "../types.js";
 import {
   MAX_CSS_FINDINGS,
   W3C_FRAMEWORK_ATTRIBUTES,
@@ -101,8 +102,17 @@ function mapVnuMessages(
   messages: W3CMessage[],
   source: "w3c" | "w3c-css",
 ): W3CAuditResult {
+  const scopeNoise =
+    source === "w3c"
+      ? messages.filter(
+          (msg) => msg.message && isBodyStyleScopeMessage(msg.message),
+        )
+      : [];
   const filtered = messages.filter(
-    (msg) => msg.message && !isIgnorableW3cMessage(msg.message, source),
+    (msg) =>
+      msg.message &&
+      !isBodyStyleScopeMessage(msg.message) &&
+      !isIgnorableW3cMessage(msg.message, source),
   );
   const findings: Finding[] = filtered.map((msg, index) => {
     const kind = msg.type === "error" ? "error" : "warning";
@@ -123,7 +133,11 @@ function mapVnuMessages(
       source,
       title,
       description: messageTraduzida.trim(),
-      severity: severityFromW3c(kind, source === "w3c-css" ? "css" : "html"),
+      severity: severityFromW3c(
+        kind,
+        source === "w3c-css" ? "css" : "html",
+        msg.message,
+      ),
       recommendation: recommendationFromContext(msg.message, messageTraduzida),
       wcagRefs:
         source === "w3c-css"
@@ -133,6 +147,10 @@ function mapVnuMessages(
       cssSelector: source === "w3c-css" ? msg.extract : undefined,
     };
   });
+
+  if (scopeNoise.length > 0) {
+    findings.push(bodyStyleScopeFinding(scopeNoise.length));
+  }
 
   const errors = filtered.filter((msg) => msg.type === "error").length;
 
@@ -146,6 +164,23 @@ function mapVnuMessages(
       errors,
       warnings: filtered.length - errors,
     },
+  };
+}
+
+function bodyStyleScopeFinding(count: number): Finding {
+  const regras = count === 1 ? "1 regra CSS" : `${count} regras CSS`;
+  return {
+    id: "w3c:style-in-body-scope",
+    source: "w3c",
+    title: "CSS embutido no corpo da página",
+    description:
+      `O validador HTML apontou ${regras} em elementos style dentro do body, fora de @scope. ` +
+      "É uma exigência recente de conformidade do HTML, comum em construtores de página, e não corresponde a uma falha de critério WCAG 2.2.",
+    severity: SeverityTypes.Informative,
+    recommendation:
+      "Mova essas regras para a folha de estilos principal ou envolva-as em @scope. Cada seletor isolado não é um problema de acessibilidade.",
+    wcagRefs: [],
+    elementCount: count,
   };
 }
 
@@ -263,7 +298,7 @@ function mapCssIssuesToFindings(
       title:
         kind === "error" ? "Erro de validação CSS" : "Aviso de validação CSS",
       description,
-      severity: severityFromW3c(kind, "css"),
+      severity: severityFromW3c(kind, "css", item.message),
       recommendation: recommendationFromContext(item.message, item.type ?? ""),
       wcagRefs: mapW3cCssToWcag(item.message, item.context, item.type),
       cssSelector: item.context,

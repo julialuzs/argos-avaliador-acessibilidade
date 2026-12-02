@@ -87,8 +87,21 @@ export function formatAxeWcagTags(tags: string[]): string[] {
   );
 }
 
+/**
+ * Regras CSS em `<style>` no body, fora de `@scope`, são conformidade HTML.
+ * Não são falha WCAG; o seletor citado ainda contém palavras como "heading".
+ */
+export function isBodyStyleScopeMessage(message: string): boolean {
+  return (
+    /style rule\b/i.test(message) &&
+    /not allowed outside an/i.test(message) &&
+    /@scope/i.test(message)
+  );
+}
+
 export function mapW3cHtmlToWcag(message: string): string[] {
-  return applyMappings(message, W3C_HTML_MAPPINGS);
+  if (isBodyStyleScopeMessage(message)) return [];
+  return applyMappings(withoutQuotedSelectors(message), W3C_HTML_MAPPINGS);
 }
 
 export function mapW3cCssToWcag(
@@ -122,6 +135,14 @@ export function formatWcagRef(raw: string): string | undefined {
   }
 
   return formatted;
+}
+
+/** Seletores entre aspas (`#id.class-heading`) não devem acionar critérios WCAG. */
+function withoutQuotedSelectors(message: string): string {
+  return message.replace(
+    /[“"']([^”"']*)[”"']/g,
+    (full, inner: string) => (/[#.][\w-]/.test(inner) ? " " : full),
+  );
 }
 
 function applyMappings(haystack: string, mappings: WcagMapping[]): string[] {

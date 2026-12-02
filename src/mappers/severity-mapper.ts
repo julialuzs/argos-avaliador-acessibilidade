@@ -18,14 +18,24 @@ export function normalizeSeverity(input?: string): Severity {
  * HTML inválido ainda pode atrapalhar AT (nome, hierarquia, aninhamento) → Moderado.
  * CSS inválido quase nunca é barreira de uso → Baixo.
  * Avisos permanecem abaixo disso e não competem com violações do axe.
+ * Algo apenas desnecessário (ex.: type em script) não reduz a nota.
  */
 export function severityFromW3c(
   kind: "error" | "warning",
   source: "html" | "css",
+  message?: string,
 ): Severity {
+  if (message && isUnnecessaryAdvice(message)) {
+    return SeverityTypes.Informative;
+  }
+
   if (kind !== "error") {
     return SeverityTypes.Minor;
   }
 
   return source === "html" ? SeverityTypes.Moderate : SeverityTypes.Minor;
+}
+
+function isUnnecessaryAdvice(message: string): boolean {
+  return /\bunnecessary\b/i.test(message) || /desnecessár/i.test(message);
 }

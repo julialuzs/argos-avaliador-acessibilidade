@@ -90,6 +90,35 @@ const RULES: TranslationRule[] = [
   },
   {
     pattern: new RegExp(
+      String.raw`^(?:CSS:\s*)?${quoted}:\s*only ${quoted} can be a ${quoted}\. You must put a unit after your number.*$`,
+      "i",
+    ),
+    replacement:
+      "CSS: “$1”: somente “$2” pode ser uma unidade. Informe a unidade após o número.",
+  },
+  {
+    pattern: new RegExp(
+      String.raw`^(?:CSS:\s*)?${quoted}:\s*${quoted} negative values are not allowed\.?$`,
+      "i",
+    ),
+    replacement:
+      "CSS: “$1”: “$2” não é permitido. Valores negativos não são aceitos.",
+  },
+  {
+    pattern: new RegExp(
+      String.raw`^(?:CSS:\s*)?${quoted}:\s*Unknown dimension\.?$`,
+      "i",
+    ),
+    replacement: "CSS: “$1”: dimensão desconhecida.",
+  },
+  {
+    pattern:
+      /^(?:CSS:\s*)?The @charset rule may only occur at the start of the style sheet\. Please check that there are no spaces before it\.?$/i,
+    replacement:
+      "CSS: a regra @charset só pode ocorrer no início da folha de estilos. Verifique se não há espaços antes dela.",
+  },
+  {
+    pattern: new RegExp(
       String.raw`^(?:CSS:\s*)?${quoted} is a vendor extension\.?$`,
       "i",
     ),
