@@ -3,15 +3,15 @@ import type { Page } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import axe from "axe-core";
 import type { Result } from "axe-core";
-import ptBR from "axe-core/locales/pt_BR.json" with { type: "json" };
 import { formatAxeWcagTags } from "../../mappers/wcag-mapper.js";
 import { normalizeSeverity } from "../../mappers/severity-mapper.js";
 import { writeRawApiReport } from "../../helpers/raw-report-writer.js";
 import { AxeAuditResult, Finding } from "../types.js";
 import { recommendationFromContext } from "../../helpers/translator.js";
+import { axeLocalePtBR } from "./pt-br-locale.js";
 
 /** axe-core source with pt_BR locale applied in the browser context. */
-const axeSource = `${axe.source};axe.configure(${JSON.stringify({ locale: ptBR })});`;
+const axeSource = `${axe.source};axe.configure(${JSON.stringify({ locale: axeLocalePtBR })});`;
 
 export async function runAxeAudit(url: string): Promise<AxeAuditResult> {
   const browser = await chromium.launch();
