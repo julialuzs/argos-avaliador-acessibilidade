@@ -265,6 +265,14 @@ const RULES: TranslationRule[] = [
   },
   {
     pattern: new RegExp(
+      String.raw`^The ${quoted} attribute must not be used on an? ${quoted} element which has an? ${quoted} attribute whose value is ${quoted}\.$`,
+      "i",
+    ),
+    replacement:
+      "O atributo “$1” não deve ser usado em um elemento “$2” que tem um atributo “$3” cujo valor é “$4”.",
+  },
+  {
+    pattern: new RegExp(
       String.raw`^Element ${quoted} must not appear as a descendant of the ${quoted} element\.$`,
       "i",
     ),
